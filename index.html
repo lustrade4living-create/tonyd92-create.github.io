@@ -1220,7 +1220,7 @@ service cloud.firestore {
               return;
             }
             snap.forEach(function(doc){
-              if (doc.id === "__site_config__") return; // reserved doc: admin/site design config, not a project
+              if (doc.id === "site-config") return; // config doc: admin/site design config, not a project
               var p = doc.data(); p._id = doc.id; projectsCache[doc.id] = p;
               var used = (p.usedNumbers || []).length, total = (p.pool || []).length;
               var btn = document.createElement("button"); btn.type = "button"; btn.className = "proj-item";
@@ -1676,7 +1676,7 @@ service cloud.firestore {
         try {
           if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) db = firebase.firestore();
         } catch (e) { db = null; }
-        var siteRef = db ? db.collection("projects").doc("__site_config__") : null;
+        var siteRef = db ? db.collection("projects").doc("site-config") : null;
         var adminMetaRef = siteRef ? siteRef.collection("meta").doc("admin") : null;
 
         var siteConfig = {};          // last known public design config from Firestore
