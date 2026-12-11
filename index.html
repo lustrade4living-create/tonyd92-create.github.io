@@ -8,7 +8,7 @@
     <title>Gán Số Ngẫu Nhiên Cho Danh Sách</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:wght@700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -301,6 +301,28 @@
       .btn-danger{ background:var(--danger); border-color:var(--danger); color:#fff; }
       table.results td.code, table.results th.code-h{ font-family:"IBM Plex Mono",monospace; font-size:.85rem; word-break:break-all; }
       .scroll-x{ overflow-x:auto; }
+      /* ---------- Tạo ảnh thông báo / đăng ký ---------- */
+      .poster-grid { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; align-items:start; }
+      @media (max-width:860px){ .poster-grid{ grid-template-columns:1fr; } }
+      .poster-depts { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+      .poster-dept { font:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); border-radius:999px; padding:8px 14px 8px 10px; font-weight:700; font-size:.9rem; min-height:44px; }
+      .poster-dept .dot { width:22px; height:22px; border-radius:50%; border:2px solid rgba(0,0,0,.18); flex:none; }
+      .poster-dept[aria-pressed="true"] { outline:3px solid var(--gold); outline-offset:1px; background:var(--accent-soft); }
+      .poster-type { display:flex; gap:8px; margin:0 0 14px; }
+      .poster-type button { flex:1; font:inherit; font-weight:800; cursor:pointer; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); color:var(--ink); padding:12px; min-height:50px; font-size:1rem; }
+      .poster-type button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+      .poster-field { margin:0 0 12px; }
+      .poster-field label { display:block; font-weight:700; font-size:.9rem; margin:0 0 5px; }
+      .poster-field input[type="text"], .poster-field select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); box-sizing:border-box; }
+      .poster-row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+      .poster-row .poster-field { flex:1 1 150px; }
+      .poster-color { display:flex; align-items:center; gap:10px; }
+      .poster-color input[type="color"] { width:56px; height:46px; border:1px solid var(--line); border-radius:10px; padding:3px; background:var(--surface); cursor:pointer; }
+      .poster-check { display:flex; align-items:center; gap:9px; font-weight:600; padding:10px 0; cursor:pointer; }
+      .poster-check input { width:22px; height:22px; }
+      #posterCanvas { width:100%; height:auto; display:block; border-radius:12px; border:1px solid var(--line); background:#fff; }
+      .poster-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+      .poster-actions .btn { flex:1 1 160px; }
     </style>
   </head>
   <body>
@@ -319,6 +341,7 @@
       <div class="mode-switch" role="group" aria-label="Chọn chế độ">
         <button type="button" id="modeLocalBtn" aria-pressed="true">Gán số tại máy này</button>
         <button type="button" id="modeOnlineBtn" aria-pressed="false">Dự án bốc số online — nhiều người, nhiều máy</button>
+        <button type="button" id="modePosterBtn" aria-pressed="false">Tạo ảnh thông báo / đăng ký</button>
       </div>
 
       <div class="layout" id="localMode">
@@ -528,6 +551,93 @@ service cloud.firestore {
             </section>
           </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ============ TẠO ẢNH THÔNG BÁO / ĐĂNG KÝ ============ -->
+      <div id="posterMode" hidden>
+        <div class="poster-grid">
+          <section class="card" aria-labelledby="h-poster-edit">
+            <h2 id="h-poster-edit"><span class="step-num">✎</span> Tạo ảnh thông báo / đăng ký</h2>
+            <p class="hint">Chọn loại bài và bộ phận — mỗi bộ phận có màu riêng. <b>Đăng Ký</b>: nền màu đậm, chữ vàng. <b>Thông Báo</b>: nền màu nhạt của cùng bộ phận, chữ màu đậm. Sửa nội dung, nền, logo rồi tải ảnh về.</p>
+
+            <div class="poster-type" role="group" aria-label="Loại bài">
+              <button type="button" id="posterTypeDangKy" aria-pressed="true">Đăng Ký</button>
+              <button type="button" id="posterTypeThongBao" aria-pressed="false">Thông Báo</button>
+            </div>
+
+            <div class="poster-field">
+              <label>Bộ phận hỗ trợ (BPHT)</label>
+              <div class="poster-depts" id="posterDepts" role="group" aria-label="Chọn bộ phận"></div>
+            </div>
+
+            <div class="poster-field">
+              <label for="posterBanner">Chữ trong banner</label>
+              <input type="text" id="posterBanner" value="Đăng Ký" />
+            </div>
+            <div class="poster-field">
+              <label for="posterTitle1">Tiêu đề — dòng 1</label>
+              <input type="text" id="posterTitle1" value="VỀ CHÙA" />
+            </div>
+            <div class="poster-field">
+              <label for="posterTitle2">Tiêu đề — dòng 2</label>
+              <input type="text" id="posterTitle2" value="BỐC BÁT HƯƠNG" />
+            </div>
+            <div class="poster-field">
+              <label for="posterInfo">Dòng ngày / thông tin</label>
+              <input type="text" id="posterInfo" value="11/11 ÂM LỊCH" />
+            </div>
+            <div class="poster-field">
+              <label for="posterNote">Dòng hạn / ghi chú</label>
+              <input type="text" id="posterNote" value="HẠN: 24H NGÀY 07/11/ÂL" />
+            </div>
+            <div class="poster-field">
+              <label for="posterFooter">Chân trang</label>
+              <input type="text" id="posterFooter" value="Nhóm Nam Dư - Hoàng Mai, Hà Nội" />
+            </div>
+
+            <div class="poster-row">
+              <div class="poster-field">
+                <label for="posterColor">Màu nền (màu bộ phận)</label>
+                <div class="poster-color">
+                  <input type="color" id="posterColor" value="#0e7fb8" />
+                  <button class="btn" type="button" id="posterColorReset">Màu bộ phận</button>
+                </div>
+              </div>
+              <div class="poster-field">
+                <label for="posterLogoShape">Logo BPHT</label>
+                <select id="posterLogoShape">
+                  <option value="circle">Tròn</option>
+                  <option value="rounded">Vuông bo tròn</option>
+                  <option value="none">Không logo</option>
+                </select>
+              </div>
+            </div>
+            <div class="poster-row">
+              <div class="poster-field">
+                <label for="posterAbbr">Chữ viết tắt trên logo</label>
+                <input type="text" id="posterAbbr" value="XN_BPHT" />
+              </div>
+              <div class="poster-field">
+                <label for="posterLogoFile">Hoặc tải logo riêng</label>
+                <input type="file" id="posterLogoFile" accept="image/*" />
+              </div>
+            </div>
+            <label class="poster-check"><input type="checkbox" id="posterPattern" checked /> Họa tiết sóng mờ trên nền</label>
+            <div class="poster-actions">
+              <button class="btn" type="button" id="posterLogoReset">Dùng lại logo viết tắt</button>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-poster-preview">
+            <h2 id="h-poster-preview"><span class="step-num">★</span> Xem trước &amp; tải ảnh</h2>
+            <canvas id="posterCanvas" width="1500" height="1250"></canvas>
+            <div class="poster-actions">
+              <button class="btn btn-primary" type="button" id="posterDlPng">Tải ảnh PNG</button>
+              <button class="btn" type="button" id="posterDlJpg">Tải ảnh JPG</button>
+            </div>
+            <p class="hint" style="margin-top:10px">Ảnh xuất ra khổ 1500×1250, chữ to rõ, hợp đăng Zalo / Facebook. Nội dung sửa đến đâu ảnh cập nhật đến đó.</p>
+          </section>
         </div>
       </div>
 
@@ -1883,5 +1993,222 @@ service cloud.firestore {
       })();
     </script>
 
+    <script>
+      /* ============ TẠO ẢNH THÔNG BÁO / ĐĂNG KÝ ============ */
+      (function () {
+        var DEPTS = [
+          { slug: "la-hau-la",  name: "La Hầu La",  abbr: "LHLN_BPHT", color: "#6b3fa0" },
+          { slug: "hoang-phap", name: "Hoằng Pháp", abbr: "HPN_BPHT",  color: "#c24e0a" },
+          { slug: "an-sinh",    name: "An Sinh",    abbr: "ASN_BPHT",  color: "#0b7a7e" },
+          { slug: "xe",         name: "Xe",         abbr: "XN_BPHT",   color: "#0e7fb8" },
+          { slug: "nghi-le",    name: "Nghi Lễ",    abbr: "NLN_BPHT",  color: "#8e1f2f" },
+          { slug: "tri-su",     name: "Tri Sự",     abbr: "TSN_BPHT",  color: "#8a5a2b" },
+          { slug: "quan-chung", name: "Quản Chúng", abbr: "QCN_BPHT",  color: "#1b3a6b" },
+          { slug: "can-su",     name: "Cán Sự",     abbr: "CSN_BPHT",  color: "#a62b5e" }
+        ];
+        var PRESETS = {
+          dangky:   { banner: "Đăng Ký",   title1: "VỀ CHÙA",          title2: "BỐC BÁT HƯƠNG", info: "11/11 ÂM LỊCH",              note: "HẠN: 24H NGÀY 07/11/ÂL" },
+          thongbao: { banner: "Thông Báo", title1: "SINH HOẠT TẬP TU", title2: "THƯỜNG KỲ",     info: "19H30 - THỨ BẢY HẰNG TUẦN", note: "KÍNH MỜI QUÝ ĐẠO HỮU THAM DỰ" }
+        };
+        function $(id) { return document.getElementById(id); }
+        var canvas = $("posterCanvas"); if (!canvas) return;
+        var ctx = canvas.getContext("2d");
+        var W = canvas.width, H = canvas.height;
+        var state = { type: "dangky", dept: 3, colorOverride: null, logoImg: null };
+
+        function hexRgb(hex) {
+          var n = parseInt(hex.slice(1), 16);
+          return [n >> 16 & 255, n >> 8 & 255, n & 255];
+        }
+        function rgbCss(c) { return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; }
+        function tint(hex, f) { var c = hexRgb(hex); return rgbCss(c.map(function (v) { return Math.round(v + (255 - v) * f); })); }
+        function darken(hex, f) { var c = hexRgb(hex); return rgbCss(c.map(function (v) { return Math.round(v * f); })); }
+        function baseColor() { return state.colorOverride || DEPTS[state.dept].color; }
+
+        function fitFont(text, weight, family, size, maxW) {
+          while (size > 20) {
+            ctx.font = weight + " " + size + "px " + family;
+            if (ctx.measureText(text).width <= maxW) break;
+            size -= 6;
+          }
+          return ctx.font;
+        }
+        function centerText(text, x, y, weight, family, size, maxW, fill) {
+          if (!text) return;
+          ctx.font = fitFont(text, weight, family, size, maxW);
+          ctx.fillStyle = fill; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(text, x, y);
+        }
+        function roundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        function pattern(colorCss) {
+          ctx.save(); ctx.strokeStyle = colorCss; ctx.lineWidth = 3;
+          var r = 95, row = 0, y, x, rr;
+          for (y = -r; y < H + r; y += r / 2, row++) {
+            for (x = -2 * r + (row % 2 ? r : 0); x < W + 2 * r; x += 2 * r) {
+              [r, r * 0.68, r * 0.38].forEach(function (rad) {
+                ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI); ctx.stroke();
+              });
+            }
+          }
+          ctx.restore();
+        }
+        function drawLogo(cx, cy, size) {
+          var shape = $("posterLogoShape").value;
+          if (shape === "none") return;
+          var x = cx - size / 2, y = cy - size / 2;
+          ctx.save();
+          if (shape === "circle") { ctx.beginPath(); ctx.arc(cx, cy, size / 2, 0, Math.PI * 2); }
+          else roundRect(x, y, size, size, size * 0.22);
+          ctx.clip();
+          if (state.logoImg) {
+            var img = state.logoImg, s = Math.max(size / img.width, size / img.height);
+            ctx.drawImage(img, cx - img.width * s / 2, cy - img.height * s / 2, img.width * s, img.height * s);
+          } else {
+            ctx.fillStyle = baseColor(); ctx.fillRect(x, y, size, size);
+            var abbr = ($("posterAbbr").value || DEPTS[state.dept].abbr).trim();
+            var parts = abbr.split("_");
+            var main = parts[0] || abbr, sub = parts.slice(1).join("_");
+            ctx.textAlign = "center";
+            ctx.font = fitFont(main, "800", '"Barlow Condensed","Arial Narrow",sans-serif', size * 0.42, size * 0.82);
+            ctx.fillStyle = "#ffec5a"; ctx.fillText(main, cx, cy + size * 0.06);
+            if (sub) {
+              ctx.strokeStyle = "rgba(255,236,90,.85)"; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(cx - size * 0.3, cy + size * 0.14); ctx.lineTo(cx + size * 0.3, cy + size * 0.14); ctx.stroke();
+              ctx.font = fitFont(sub, "800", '"Barlow Condensed","Arial Narrow",sans-serif', size * 0.27, size * 0.82);
+              ctx.fillStyle = "#ffffff"; ctx.fillText(sub, cx, cy + size * 0.4);
+            }
+          }
+          ctx.restore();
+          ctx.save();
+          if (shape === "circle") { ctx.beginPath(); ctx.arc(cx, cy, size / 2 - 3, 0, Math.PI * 2); }
+          else roundRect(x + 3, y + 3, size - 6, size - 6, size * 0.22);
+          ctx.strokeStyle = "#d9a92c"; ctx.lineWidth = 6; ctx.stroke();
+          ctx.restore();
+        }
+        function draw() {
+          var color = baseColor(), dk = state.type === "dangky";
+          var ink = darken(color, 0.82);
+          ctx.fillStyle = dk ? color : tint(color, 0.84);
+          ctx.fillRect(0, 0, W, H);
+          if ($("posterPattern").checked) {
+            var c = hexRgb(color);
+            pattern(dk ? "rgba(0,0,0,0.10)" : "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0.13)");
+          }
+          /* banner */
+          ctx.fillStyle = dk ? "#faf0be" : "#ffffff";
+          ctx.fillRect(210, 105, 1080, 230);
+          ctx.strokeStyle = dk ? "#b80f1a" : color; ctx.lineWidth = 9;
+          ctx.strokeRect(210, 105, 1080, 230);
+          var hasLogo = $("posterLogoShape").value !== "none";
+          if (hasLogo) drawLogo(340, 220, 190);
+          centerText($("posterBanner").value, hasLogo ? 855 : 750, 272, "800",
+            '"Playfair Display",Georgia,serif', 140, hasLogo ? 760 : 1020, dk ? "#c8101e" : ink);
+          /* tiêu đề + thông tin */
+          var titleFill = dk ? "#ffec5a" : ink;
+          centerText($("posterTitle1").value, W / 2, 565, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 205, 1340, titleFill);
+          centerText($("posterTitle2").value, W / 2, 777, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 205, 1340, titleFill);
+          centerText($("posterInfo").value, W / 2, 930, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 128, 1240, titleFill);
+          centerText($("posterNote").value, W / 2, 1062, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 92, 1240,
+            dk ? "#ffffff" : darken(color, 0.65));
+          var foot = $("posterFooter").value.trim();
+          var abbr = ($("posterAbbr").value || "").trim();
+          centerText(foot + (abbr ? "  ·  " + abbr : ""), W / 2, 1168, "700",
+            '"Be Vietnam Pro",Arial,sans-serif', 42, 1360, dk ? "#ffffff" : ink);
+        }
+
+        /* chọn bộ phận */
+        var deptsEl = $("posterDepts");
+        DEPTS.forEach(function (dpt, i) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "poster-dept";
+          b.setAttribute("aria-pressed", i === state.dept ? "true" : "false");
+          b.innerHTML = '<span class="dot" style="background:' + dpt.color + '"></span>' + dpt.name;
+          b.addEventListener("click", function () {
+            state.dept = i; state.colorOverride = null;
+            $("posterColor").value = dpt.color;
+            $("posterAbbr").value = dpt.abbr;
+            Array.prototype.forEach.call(deptsEl.children, function (el, j) {
+              el.setAttribute("aria-pressed", j === i ? "true" : "false");
+            });
+            draw();
+          });
+          deptsEl.appendChild(b);
+        });
+
+        /* loại bài */
+        function setType(type) {
+          var prev = PRESETS[state.type], next = PRESETS[type];
+          [["posterBanner", "banner"], ["posterTitle1", "title1"], ["posterTitle2", "title2"],
+           ["posterInfo", "info"], ["posterNote", "note"]].forEach(function (pair) {
+            if ($(pair[0]).value === prev[pair[1]]) $(pair[0]).value = next[pair[1]];
+          });
+          state.type = type;
+          $("posterTypeDangKy").setAttribute("aria-pressed", type === "dangky" ? "true" : "false");
+          $("posterTypeThongBao").setAttribute("aria-pressed", type === "thongbao" ? "true" : "false");
+          draw();
+        }
+        $("posterTypeDangKy").addEventListener("click", function () { setType("dangky"); });
+        $("posterTypeThongBao").addEventListener("click", function () { setType("thongbao"); });
+
+        ["posterBanner", "posterTitle1", "posterTitle2", "posterInfo", "posterNote",
+         "posterFooter", "posterAbbr", "posterLogoShape", "posterPattern"].forEach(function (id) {
+          $(id).addEventListener("input", draw);
+          $(id).addEventListener("change", draw);
+        });
+        $("posterColor").addEventListener("input", function () { state.colorOverride = this.value; draw(); });
+        $("posterColorReset").addEventListener("click", function () {
+          state.colorOverride = null; $("posterColor").value = DEPTS[state.dept].color; draw();
+        });
+        $("posterLogoFile").addEventListener("change", function () {
+          var f = this.files && this.files[0]; if (!f) return;
+          var img = new Image();
+          img.onload = function () { state.logoImg = img; draw(); };
+          img.src = URL.createObjectURL(f);
+        });
+        $("posterLogoReset").addEventListener("click", function () {
+          state.logoImg = null; $("posterLogoFile").value = ""; draw();
+        });
+        function download(type, ext) {
+          canvas.toBlob(function (blob) {
+            if (!blob) return;
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = (state.type === "dangky" ? "dang-ky-" : "thong-bao-") + DEPTS[state.dept].slug + "." + ext;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+          }, type, 0.95);
+        }
+        $("posterDlPng").addEventListener("click", function () { download("image/png", "png"); });
+        $("posterDlJpg").addEventListener("click", function () { download("image/jpeg", "jpg"); });
+
+        /* chuyển chế độ: thêm nút thứ ba cạnh hai nút gán số */
+        var posterMode = $("posterMode"), localMode = $("localMode"), onlineMode = $("onlineMode");
+        function press(id, on) { $(id).setAttribute("aria-pressed", on ? "true" : "false"); }
+        $("modePosterBtn").addEventListener("click", function () {
+          press("modePosterBtn", true); press("modeLocalBtn", false); press("modeOnlineBtn", false);
+          posterMode.hidden = false; localMode.hidden = true; onlineMode.hidden = true;
+          draw();
+        });
+        $("modeLocalBtn").addEventListener("click", function () { press("modePosterBtn", false); posterMode.hidden = true; });
+        $("modeOnlineBtn").addEventListener("click", function () { press("modePosterBtn", false); posterMode.hidden = true; });
+
+        if (document.fonts && document.fonts.load) {
+          Promise.all([
+            document.fonts.load('800 100px "Barlow Condensed"'),
+            document.fonts.load('800 100px "Playfair Display"'),
+            document.fonts.load('700 42px "Be Vietnam Pro"')
+          ]).then(draw).catch(draw);
+        }
+        draw();
+      })();
+    </script>
   </body>
 </html>
