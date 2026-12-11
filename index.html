@@ -323,6 +323,9 @@
       #posterCanvas { width:100%; height:auto; display:block; border-radius:12px; border:1px solid var(--line); background:#fff; }
       .poster-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
       .poster-actions .btn { flex:1 1 160px; }
+      .poster-size { display:flex; align-items:center; gap:10px; margin-top:7px; font-size:.85rem; color:var(--ink-soft); }
+      .poster-size input[type="range"] { flex:1; accent-color:var(--accent); height:32px; }
+      .poster-size b { min-width:34px; text-align:right; color:var(--ink); }
     </style>
   </head>
   <body>
@@ -574,26 +577,32 @@ service cloud.firestore {
             <div class="poster-field">
               <label for="posterBanner">Chữ trong banner</label>
               <input type="text" id="posterBanner" value="Đăng Ký" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeBanner" min="60" max="220" value="140" aria-label="Cỡ chữ banner" /><b id="posterSizeBannerVal">140</b></div>
             </div>
             <div class="poster-field">
               <label for="posterTitle1">Tiêu đề — dòng 1</label>
               <input type="text" id="posterTitle1" value="VỀ CHÙA" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeTitle1" min="80" max="300" value="205" aria-label="Cỡ chữ tiêu đề dòng 1" /><b id="posterSizeTitle1Val">205</b></div>
             </div>
             <div class="poster-field">
               <label for="posterTitle2">Tiêu đề — dòng 2</label>
               <input type="text" id="posterTitle2" value="BỐC BÁT HƯƠNG" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeTitle2" min="80" max="300" value="205" aria-label="Cỡ chữ tiêu đề dòng 2" /><b id="posterSizeTitle2Val">205</b></div>
             </div>
             <div class="poster-field">
               <label for="posterInfo">Dòng ngày / thông tin</label>
               <input type="text" id="posterInfo" value="11/11 ÂM LỊCH" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeInfo" min="50" max="220" value="128" aria-label="Cỡ chữ dòng ngày" /><b id="posterSizeInfoVal">128</b></div>
             </div>
             <div class="poster-field">
               <label for="posterNote">Dòng hạn / ghi chú</label>
               <input type="text" id="posterNote" value="HẠN: 24H NGÀY 07/11/ÂL" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeNote" min="40" max="180" value="92" aria-label="Cỡ chữ dòng hạn" /><b id="posterSizeNoteVal">92</b></div>
             </div>
             <div class="poster-field">
               <label for="posterFooter">Chân trang</label>
               <input type="text" id="posterFooter" value="Nhóm Nam Dư - Hoàng Mai, Hà Nội" />
+              <div class="poster-size"><span>Cỡ chữ</span><input type="range" id="posterSizeFooter" min="24" max="90" value="42" aria-label="Cỡ chữ chân trang" /><b id="posterSizeFooterVal">42</b></div>
             </div>
 
             <div class="poster-row">
@@ -623,7 +632,28 @@ service cloud.firestore {
                 <input type="file" id="posterLogoFile" accept="image/*" />
               </div>
             </div>
-            <label class="poster-check"><input type="checkbox" id="posterPattern" checked /> Họa tiết sóng mờ trên nền</label>
+            <div class="poster-field">
+              <label for="posterPattern">Họa tiết hoa văn nền</label>
+              <select id="posterPattern">
+                <option value="song">Sóng nước (seigaiha)</option>
+                <optgroup label="Văn hóa Việt Nam">
+                  <option value="hoa-sen">Hoa sen</option>
+                  <option value="trong-dong">Trống đồng</option>
+                  <option value="van-may">Vân mây</option>
+                  <option value="hoa-cuc">Hoa cúc</option>
+                  <option value="gach-bong">Gạch bông</option>
+                </optgroup>
+                <optgroup label="Biểu tượng Phật giáo">
+                  <option value="phap-luan">Pháp luân</option>
+                  <option value="la-bo-de">Lá bồ đề</option>
+                  <option value="man-da-la">Mạn đà la</option>
+                  <option value="chu-van">Chữ Vạn</option>
+                  <option value="hoa-dang">Đèn hoa đăng</option>
+                </optgroup>
+                <option value="none">Không họa tiết</option>
+              </select>
+              <div class="poster-size"><span>Độ mờ</span><input type="range" id="posterPatternOpacity" min="0" max="40" value="12" aria-label="Độ mờ họa tiết" /><b id="posterPatternOpacityVal">12</b></div>
+            </div>
             <div class="poster-actions">
               <button class="btn" type="button" id="posterLogoReset">Dùng lại logo viết tắt</button>
             </div>
@@ -2048,14 +2078,155 @@ service cloud.firestore {
           ctx.arcTo(x, y, x + w, y, r);
           ctx.closePath();
         }
-        function pattern(colorCss) {
-          ctx.save(); ctx.strokeStyle = colorCss; ctx.lineWidth = 3;
-          var r = 95, row = 0, y, x, rr;
-          for (y = -r; y < H + r; y += r / 2, row++) {
-            for (x = -2 * r + (row % 2 ? r : 0); x < W + 2 * r; x += 2 * r) {
-              [r, r * 0.68, r * 0.38].forEach(function (rad) {
-                ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI); ctx.stroke();
-              });
+        /* ---- họa tiết hoa văn: 5 văn hóa Việt Nam + 5 biểu tượng Phật giáo ---- */
+        function petal(len, wid) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(wid, -len * 0.35, wid * 0.55, -len * 0.85, 0, -len);
+          ctx.bezierCurveTo(-wid * 0.55, -len * 0.85, -wid, -len * 0.35, 0, 0);
+          ctx.stroke();
+        }
+        function lotusMotif(x, y, s, scale) {
+          ctx.save(); ctx.translate(x, y + s * 0.42); ctx.scale(scale || 1, scale || 1);
+          [-1.15, -0.58, 0, 0.58, 1.15].forEach(function (a) {
+            ctx.save(); ctx.rotate(a);
+            petal(s * (a === 0 ? 1.25 : Math.abs(a) < 1 ? 1.05 : 0.8), s * 0.34);
+            ctx.restore();
+          });
+          ctx.beginPath(); ctx.arc(0, -s * 0.1, s * 0.72, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+          ctx.restore();
+        }
+        var MOTIFS = {
+          "hoa-sen": function (x, y, s) { lotusMotif(x, y, s); },
+          "trong-dong": function (x, y, s) {
+            [0.95, 0.72, 0.44, 0.16].forEach(function (r) {
+              ctx.beginPath(); ctx.arc(x, y, s * r, 0, Math.PI * 2); ctx.stroke();
+            });
+            for (var i = 0; i < 12; i++) {
+              var a = i * Math.PI / 6;
+              ctx.beginPath();
+              ctx.moveTo(x + Math.cos(a) * s * 0.16, y + Math.sin(a) * s * 0.16);
+              ctx.lineTo(x + Math.cos(a) * s * 0.44, y + Math.sin(a) * s * 0.44);
+              ctx.stroke();
+            }
+            for (var j = 0; j < 16; j++) {
+              var b = j * Math.PI / 8;
+              ctx.beginPath(); ctx.arc(x + Math.cos(b) * s * 0.83, y + Math.sin(b) * s * 0.83, s * 0.05, 0, Math.PI * 2); ctx.fill();
+            }
+          },
+          "van-may": function (x, y, s) {
+            ctx.save(); ctx.translate(x, y);
+            [0.62, 0.46, 0.3].forEach(function (r, i) {
+              ctx.beginPath(); ctx.arc(0, 0, s * r, Math.PI * (0.9 + i * 0.35), Math.PI * (2.6 + i * 0.35)); ctx.stroke();
+            });
+            ctx.beginPath(); ctx.arc(s * 0.52, s * 0.34, s * 0.3, Math.PI * 1.1, Math.PI * 2.9); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-s * 0.85, s * 0.55); ctx.quadraticCurveTo(0, s * 0.3, s * 0.85, s * 0.55); ctx.stroke();
+            ctx.beginPath(); ctx.arc(-s * 0.55, -s * 0.42, s * 0.2, Math.PI * 0.2, Math.PI * 1.9); ctx.stroke();
+            ctx.restore();
+          },
+          "hoa-cuc": function (x, y, s) {
+            ctx.save(); ctx.translate(x, y);
+            for (var i = 0; i < 12; i++) {
+              ctx.save(); ctx.rotate(i * Math.PI / 6);
+              ctx.beginPath(); ctx.ellipse(0, -s * 0.52, s * 0.17, s * 0.44, 0, 0, Math.PI * 2); ctx.stroke();
+              ctx.restore();
+            }
+            ctx.beginPath(); ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, s * 0.07, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          },
+          "phap-luan": function (x, y, s) {
+            ctx.beginPath(); ctx.arc(x, y, s * 0.85, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, s * 0.7, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x, y, s * 0.18, 0, Math.PI * 2); ctx.stroke();
+            for (var i = 0; i < 8; i++) {
+              var a = i * Math.PI / 4 + Math.PI / 8;
+              ctx.beginPath();
+              ctx.moveTo(x + Math.cos(a) * s * 0.18, y + Math.sin(a) * s * 0.18);
+              ctx.lineTo(x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s * 0.7);
+              ctx.stroke();
+              ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * 0.85, y + Math.sin(a) * s * 0.85, s * 0.09, 0, Math.PI * 2); ctx.stroke();
+            }
+          },
+          "la-bo-de": function (x, y, s) {
+            ctx.save(); ctx.translate(x, y);
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 0.62);
+            ctx.bezierCurveTo(s * 0.68, -s * 0.55, s * 0.72, s * 0.05, 0, s * 0.9);
+            ctx.bezierCurveTo(-s * 0.72, s * 0.05, -s * 0.68, -s * 0.55, 0, -s * 0.62);
+            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -s * 0.62); ctx.lineTo(0, s * 0.9); ctx.stroke();
+            [-0.35, -0.05, 0.25].forEach(function (t) {
+              ctx.beginPath(); ctx.moveTo(0, s * t); ctx.quadraticCurveTo(s * 0.3, s * (t - 0.08), s * 0.48, s * (t - 0.28)); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(0, s * t); ctx.quadraticCurveTo(-s * 0.3, s * (t - 0.08), -s * 0.48, s * (t - 0.28)); ctx.stroke();
+            });
+            ctx.beginPath(); ctx.moveTo(0, -s * 0.62); ctx.quadraticCurveTo(s * 0.08, -s * 0.85, s * 0.28, -s * 0.92); ctx.stroke();
+            ctx.restore();
+          },
+          "man-da-la": function (x, y, s) {
+            [0.95, 0.8, 0.52, 0.26].forEach(function (r) {
+              ctx.beginPath(); ctx.arc(x, y, s * r, 0, Math.PI * 2); ctx.stroke();
+            });
+            ctx.save(); ctx.translate(x, y);
+            for (var i = 0; i < 8; i++) {
+              ctx.save(); ctx.rotate(i * Math.PI / 4);
+              ctx.beginPath(); ctx.ellipse(0, -s * 0.66, s * 0.13, s * 0.15, 0, 0, Math.PI * 2); ctx.stroke();
+              ctx.restore();
+            }
+            ctx.restore();
+            for (var j = 0; j < 16; j++) {
+              var b = j * Math.PI / 8;
+              ctx.beginPath(); ctx.arc(x + Math.cos(b) * s * 0.88, y + Math.sin(b) * s * 0.88, s * 0.04, 0, Math.PI * 2); ctx.fill();
+            }
+          },
+          "chu-van": function (x, y, s) {
+            ctx.save(); ctx.translate(x, y);
+            ctx.lineWidth = s * 0.17; ctx.lineCap = "square";
+            var u = s * 0.68, v = s * 0.44;
+            ctx.beginPath();
+            ctx.moveTo(0, -u); ctx.lineTo(0, u);
+            ctx.moveTo(-u, 0); ctx.lineTo(u, 0);
+            ctx.moveTo(0, -u); ctx.lineTo(-v, -u);
+            ctx.moveTo(u, 0); ctx.lineTo(u, -v);
+            ctx.moveTo(0, u); ctx.lineTo(v, u);
+            ctx.moveTo(-u, 0); ctx.lineTo(-u, v);
+            ctx.stroke();
+            ctx.restore();
+          },
+          "hoa-dang": function (x, y, s) {
+            ctx.save(); ctx.translate(x, y - s * 0.28);
+            petal(s * 0.72, s * 0.3);
+            ctx.beginPath(); ctx.arc(0, -s * 0.3, s * 0.1, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            lotusMotif(x, y + s * 0.18, s * 0.78);
+          }
+        };
+        function pattern(kind, colorCss) {
+          if (kind === "none") return;
+          ctx.save(); ctx.strokeStyle = colorCss; ctx.fillStyle = colorCss; ctx.lineWidth = 3;
+          if (kind === "song") {
+            var r = 95, row = 0, y, x;
+            for (y = -r; y < H + r; y += r / 2, row++) {
+              for (x = -2 * r + (row % 2 ? r : 0); x < W + 2 * r; x += 2 * r) {
+                [r, r * 0.68, r * 0.38].forEach(function (rad) {
+                  ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI); ctx.stroke();
+                });
+              }
+            }
+          } else if (kind === "gach-bong") {
+            var step = 150, i, j;
+            for (i = -H; i < W + H; i += step) {
+              ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(i + H, 0); ctx.lineTo(i, H); ctx.stroke();
+            }
+            for (i = 0; i <= W; i += step) for (j = 0; j <= H; j += step) {
+              ctx.beginPath(); ctx.arc(i + ((j / step) % 2 ? step / 2 : 0), j, 9, 0, Math.PI * 2); ctx.stroke();
+              ctx.beginPath(); ctx.arc(i + ((j / step) % 2 ? step / 2 : 0), j, 3, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (MOTIFS[kind]) {
+            var sp = 205, s = 78, rr = 0, yy, xx;
+            for (yy = 60; yy < H + sp; yy += sp, rr++) {
+              for (xx = 60 + (rr % 2 ? sp / 2 : 0); xx < W + sp; xx += sp) MOTIFS[kind](xx, yy, s);
             }
           }
           ctx.restore();
@@ -2098,10 +2269,10 @@ service cloud.firestore {
           var ink = darken(color, 0.82);
           ctx.fillStyle = dk ? color : tint(color, 0.84);
           ctx.fillRect(0, 0, W, H);
-          if ($("posterPattern").checked) {
-            var c = hexRgb(color);
-            pattern(dk ? "rgba(0,0,0,0.10)" : "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0.13)");
-          }
+          var c = hexRgb(color);
+          var alpha = (parseInt($("posterPatternOpacity").value, 10) || 0) / 100;
+          pattern($("posterPattern").value,
+            dk ? "rgba(0,0,0," + alpha + ")" : "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + alpha + ")");
           /* banner */
           ctx.fillStyle = dk ? "#faf0be" : "#ffffff";
           ctx.fillRect(210, 105, 1080, 230);
@@ -2110,18 +2281,18 @@ service cloud.firestore {
           var hasLogo = $("posterLogoShape").value !== "none";
           if (hasLogo) drawLogo(340, 220, 190);
           centerText($("posterBanner").value, hasLogo ? 855 : 750, 272, "800",
-            '"Playfair Display",Georgia,serif', 140, hasLogo ? 760 : 1020, dk ? "#c8101e" : ink);
+            '"Playfair Display",Georgia,serif', parseInt($("posterSizeBanner").value, 10), hasLogo ? 760 : 1020, dk ? "#c8101e" : ink);
           /* tiêu đề + thông tin */
           var titleFill = dk ? "#ffec5a" : ink;
-          centerText($("posterTitle1").value, W / 2, 565, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 205, 1340, titleFill);
-          centerText($("posterTitle2").value, W / 2, 777, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 205, 1340, titleFill);
-          centerText($("posterInfo").value, W / 2, 930, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 128, 1240, titleFill);
-          centerText($("posterNote").value, W / 2, 1062, "800", '"Barlow Condensed","Arial Narrow",sans-serif', 92, 1240,
+          centerText($("posterTitle1").value, W / 2, 565, "800", '"Barlow Condensed","Arial Narrow",sans-serif', parseInt($("posterSizeTitle1").value, 10), 1340, titleFill);
+          centerText($("posterTitle2").value, W / 2, 777, "800", '"Barlow Condensed","Arial Narrow",sans-serif', parseInt($("posterSizeTitle2").value, 10), 1340, titleFill);
+          centerText($("posterInfo").value, W / 2, 930, "800", '"Barlow Condensed","Arial Narrow",sans-serif', parseInt($("posterSizeInfo").value, 10), 1240, titleFill);
+          centerText($("posterNote").value, W / 2, 1062, "800", '"Barlow Condensed","Arial Narrow",sans-serif', parseInt($("posterSizeNote").value, 10), 1240,
             dk ? "#ffffff" : darken(color, 0.65));
           var foot = $("posterFooter").value.trim();
           var abbr = ($("posterAbbr").value || "").trim();
           centerText(foot + (abbr ? "  ·  " + abbr : ""), W / 2, 1168, "700",
-            '"Be Vietnam Pro",Arial,sans-serif', 42, 1360, dk ? "#ffffff" : ink);
+            '"Be Vietnam Pro",Arial,sans-serif', parseInt($("posterSizeFooter").value, 10), 1360, dk ? "#ffffff" : ink);
         }
 
         /* chọn bộ phận */
@@ -2159,8 +2330,13 @@ service cloud.firestore {
         $("posterTypeThongBao").addEventListener("click", function () { setType("thongbao"); });
 
         ["posterBanner", "posterTitle1", "posterTitle2", "posterInfo", "posterNote",
-         "posterFooter", "posterAbbr", "posterLogoShape", "posterPattern"].forEach(function (id) {
-          $(id).addEventListener("input", draw);
+         "posterFooter", "posterAbbr", "posterLogoShape", "posterPattern",
+         "posterSizeBanner", "posterSizeTitle1", "posterSizeTitle2", "posterSizeInfo",
+         "posterSizeNote", "posterSizeFooter", "posterPatternOpacity"].forEach(function (id) {
+          $(id).addEventListener("input", function () {
+            var val = $(id + "Val"); if (val) val.textContent = $(id).value;
+            draw();
+          });
           $(id).addEventListener("change", draw);
         });
         $("posterColor").addEventListener("input", function () { state.colorOverride = this.value; draw(); });
